@@ -36,7 +36,9 @@ struct ContentView: View {
             }
             .animation(.easeOut(duration: 0.25), value: model.showSplash)
         }
-        .preferredColorScheme(model.backdropIsDark ? .dark : .light)
+        .preferredColorScheme(model.themeMode == 1 ? .dark
+            : (model.themeMode == 2 ? .light
+               : (model.backdropIsDark ? .dark : .light)))
         .sheet(isPresented: $model.showMenu) {
             menuSheet
                 .presentationDetents([.medium, .large])
@@ -56,6 +58,12 @@ struct ContentView: View {
                         model.reload()
                     } label: {
                         Label("刷新", systemImage: "arrow.clockwise")
+                    }
+                    Button {
+                        model.cycleTheme()
+                    } label: {
+                        Label(model.themeLabel,
+                              systemImage: "circle.lefthalf.filled")
                     }
                     Button {
                         model.showMenu = false

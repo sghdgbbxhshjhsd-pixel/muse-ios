@@ -13,12 +13,45 @@ final class WebViewModel: NSObject, ObservableObject {
     @Published var backdropColor: Color = Color(red: 0.07, green: 0.07, blue: 0.09)
     @Published var backdropIsDark = true
 
+    /// 0 = follow system, 1 = dark （黑）, 2 = light （白）.
+    @Published var themeMode: Int =
+        UserDefaults.standard.integer(forKey: "themeMode") {
+        didSet {
+            UserDefaults.standard.set(themeMode, forKey: "themeMode")
+            applyTheme()
+        }
+    }
+
+    var themeLabel: String {
+        switch themeMode {
+        case 1: return "主题：黑（点按切换）"
+        case 2: return "主题：白（点按切换）"
+        default: return "主题：跟随系统（点按切换）"
+        }
+    }
+
+    func cycleTheme() { themeMode = (themeMode + 1) % 3 }
+
+    func applyTheme() {
+        let style: UIUserInterfaceStyle =
+            themeMode == 1 ? .dark : (themeMode == 2 ? .light : .unspecified)
+        webView?.overrideUserInterfaceStyle = style
+        // Also tell the page, for sites keying off color-scheme.
+        let scheme = themeMode == 1 ? "dark"
+            : (themeMode == 2 ? "light" : "")
+        webView?.evaluateJavaScript(
+            "document.documentElement.style.colorScheme = '\(scheme)';",
+            completionHandler: nil)
+    }
+
     weak var webView: WKWebView?
     private var splashTimeout: DispatchWorkItem?
 
     func loadHome() {
         showSplashScreen()
-        webView?.load(URLRequest(url: homeURL))
+        var request = URLRequest(url: homeURL)
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        webView?.load(request)
     }
 
     func reload() {
@@ -150,6 +183,26 @@ struct WebView: UIViewRepresentable {
         )
         config.userContentController.addUserScript(readyScript)
 
+        // Force Simplified Chinese UI language for the page.
+        let langScript = WKUserScript(
+            source: """
+            (function() {
+              try {
+                Object.defineProperty(navigator, 'language',
+                  { get: function() { return 'zh-CN'; } });
+                Object.defineProperty(navigator, 'languages',
+                  { get: function() { return ['zh-CN', 'zh']; } });
+              } catch (e) {}
+              try {
+                document.documentElement.lang = 'zh-Hans';
+              } catch (e) {}
+            })();
+            """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+        config.userContentController.addUserScript(langScript)
+
         config.userContentController.add(context.coordinator, name: "bgcolor")
         config.userContentController.add(context.coordinator, name: "ready")
 
@@ -167,7 +220,10 @@ struct WebView: UIViewRepresentable {
         context.coordinator.observe(webView)
         context.coordinator.installEdgeGestures(on: webView)
         model.showSplashScreen()
-        webView.load(URLRequest(url: model.homeURL))
+        model.applyTheme()
+        var request = URLRequest(url: model.homeURL)
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        webView.load(request)
         return webView
     }
 
