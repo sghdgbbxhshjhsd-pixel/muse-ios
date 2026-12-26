@@ -72,7 +72,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("Muse")
+            .navigationTitle("Muse Pro")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -101,7 +101,7 @@ struct ContentView: View {
                     .animation(.easeInOut(duration: 0.9)
                         .repeatForever(autoreverses: true), value: pulse)
                 VStack(spacing: 4) {
-                    Text("Muse")
+                    Text("Muse Pro")
                         .font(.system(size: 30, weight: .bold))
                         .foregroundColor(model.backdropIsDark
                                          ? .white : .black)
