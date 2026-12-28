@@ -311,6 +311,24 @@ struct WebView: UIViewRepresentable {
                 decisionHandler(.cancel)
                 return
             }
+            // Meta account pages ignore Accept-Language; force Simplified
+            // Chinese via the locale parameter they honor.
+            if let host = url.host?.lowercased(),
+               host.contains("accountscenter") || host.hasSuffix("meta.com")
+                || host.hasSuffix("facebook.com") || host.hasSuffix("instagram.com"),
+               var comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               !(comps.queryItems?.contains(where: { $0.name == "locale" }) ?? false) {
+                var items = comps.queryItems ?? []
+                items.append(URLQueryItem(name: "locale", value: "zh_CN"))
+                comps.queryItems = items
+                if let localized = comps.url {
+                    var request = URLRequest(url: localized)
+                    request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+                    decisionHandler(.cancel)
+                    webView.load(request)
+                    return
+                }
+            }
             decisionHandler(.allow)
         }
 
